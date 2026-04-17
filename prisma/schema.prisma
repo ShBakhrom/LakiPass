@@ -1,0 +1,187 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String      @id @default(cuid())
+  phone        String?     @unique
+  email        String?     @unique
+  fullName     String?
+  isProfileCompleted Boolean @default(false)
+  passwordHash String
+  refreshTokenHash String?
+  role         UserRole
+  status       UserStatus  @default(ACTIVE)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  wallet       Wallet?
+  entries      EntryEvent[]
+  reviews      Review[]
+  qrSessions   QrSession[]
+  purchases    CoinPurchase[]
+}
+
+model Playground {
+  id             String           @id @default(cuid())
+  name           String
+  description    String?
+  address        String
+  coinPrice      Int
+  isApproved     Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  qrSessions     QrSession[]
+  entries        EntryEvent[]
+  reviews        Review[]
+}
+
+model Wallet {
+  id          String        @id @default(cuid())
+  userId      String        @unique
+  balance     Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  user        User          @relation(fields: [userId], references: [id])
+  ledgerItems WalletLedger[]
+}
+
+model WalletLedger {
+  id             String            @id @default(cuid())
+  walletId       String
+  type           WalletLedgerType
+  amount         Int
+  referenceType  String
+  referenceId    String
+  createdAt      DateTime          @default(now())
+  wallet         Wallet            @relation(fields: [walletId], references: [id])
+}
+
+model CoinPackage {
+  id          String         @id @default(cuid())
+  coinAmount  Int
+  fiatPrice   Decimal        @db.Decimal(10, 2)
+  currency    String
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  purchases   CoinPurchase[]
+
+  @@unique([coinAmount, currency])
+}
+
+model CoinPurchase {
+  id               String             @id @default(cuid())
+  userId           String
+  packageId        String
+  providerRef      String?
+  idempotencyKey   String?
+  fiatAmount       Decimal            @db.Decimal(10, 2)
+  status           CoinPurchaseStatus @default(PENDING)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  user             User               @relation(fields: [userId], references: [id])
+  coinPackage      CoinPackage        @relation(fields: [packageId], references: [id])
+
+  @@unique([userId, idempotencyKey], name: "coin_purchase_user_idempotency")
+}
+
+model QrSession {
+  id            String          @id @default(cuid())
+  userId        String
+  playgroundId  String
+  nonceHash     String
+  expiresAt     DateTime
+  usedAt        DateTime?
+  status        QrSessionStatus @default(ACTIVE)
+  createdAt     DateTime        @default(now())
+  user          User            @relation(fields: [userId], references: [id])
+  playground    Playground      @relation(fields: [playgroundId], references: [id])
+  entryEvents   EntryEvent[]
+
+  @@index([userId, playgroundId, status])
+}
+
+model EntryEvent {
+  id             String           @id @default(cuid())
+  qrSessionId    String
+  userId         String
+  playgroundId   String
+  operatorUserId String?
+  result         EntryResult
+  reasonCode     String?
+  coinsDeducted  Int              @default(0)
+  createdAt      DateTime         @default(now())
+  qrSession      QrSession        @relation(fields: [qrSessionId], references: [id])
+  user           User             @relation(fields: [userId], references: [id])
+  playground     Playground       @relation(fields: [playgroundId], references: [id])
+  review         Review?
+}
+
+model Review {
+  id             String          @id @default(cuid())
+  userId         String
+  playgroundId   String
+  entryEventId   String          @unique
+  rating         Int
+  text           String?
+  status         ReviewStatus    @default(PUBLISHED)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  user           User            @relation(fields: [userId], references: [id])
+  playground     Playground      @relation(fields: [playgroundId], references: [id])
+  entryEvent     EntryEvent      @relation(fields: [entryEventId], references: [id])
+}
+
+enum UserRole {
+  CUSTOMER
+  OPERATOR_OWNER
+  OPERATOR_STAFF
+  ADMIN
+  SUPPORT_AGENT
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum WalletLedgerType {
+  CREDIT
+  DEBIT
+  REFUND
+  ADJUSTMENT
+}
+
+enum CoinPurchaseStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum QrSessionStatus {
+  ACTIVE
+  USED
+  EXPIRED
+  CANCELLED
+}
+
+enum EntryResult {
+  SUCCESS
+  INVALID_QR
+  EXPIRED_QR
+  REUSED_QR
+  INSUFFICIENT_BALANCE
+  PLAYGROUND_NOT_AVAILABLE
+}
+
+enum ReviewStatus {
+  PUBLISHED
+  HIDDEN
+  FLAGGED
+}

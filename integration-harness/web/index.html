@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LakiPass Integration Harness</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+        margin: 0;
+        padding: 16px;
+        max-width: 1000px;
+      }
+      h1 {
+        margin-top: 0;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+      .panel {
+        border: 1px solid #6664;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 12px;
+      }
+      label {
+        display: block;
+        font-size: 13px;
+        margin-bottom: 4px;
+      }
+      input {
+        width: 100%;
+        padding: 8px;
+        margin-bottom: 8px;
+        box-sizing: border-box;
+      }
+      button {
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+      pre {
+        border: 1px solid #6664;
+        border-radius: 8px;
+        padding: 12px;
+        min-height: 220px;
+        overflow: auto;
+        white-space: pre-wrap;
+      }
+      .small {
+        font-size: 12px;
+        opacity: 0.8;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>LakiPass API Harness</h1>
+    <p class="small">Use this temporary page to exercise end-to-end API flows before mobile clients.</p>
+
+    <section class="panel">
+      <h3>Config</h3>
+      <label for="baseUrl">API base URL</label>
+      <input id="baseUrl" value="http://localhost:4000/api" />
+      <button id="saveConfig">Save Config</button>
+    </section>
+
+    <section class="panel">
+      <h3>Auth</h3>
+      <div class="row">
+        <div style="flex:1;min-width:220px;">
+          <label for="customerPhone">Customer phone</label>
+          <input id="customerPhone" value="+998901111111" />
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <label for="operatorPhone">Operator phone</label>
+          <input id="operatorPhone" value="+998902222222" />
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <label for="password">Password</label>
+          <input id="password" value="Passw0rd!" />
+        </div>
+      </div>
+      <div class="row">
+        <button id="customerLogin">Customer Login</button>
+        <button id="operatorLogin">Operator Login</button>
+        <button id="customerMe">Customer /auth/me</button>
+      </div>
+      <hr />
+      <h4>Password reset (dev OTP)</h4>
+      <div class="row">
+        <div style="flex:1;min-width:220px;">
+          <label for="resetPhone">Reset phone</label>
+          <input id="resetPhone" value="+998901111111" />
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <label for="resetOtpCode">OTP code</label>
+          <input id="resetOtpCode" placeholder="auto-filled from OTP request" />
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <label for="newPassword">New password</label>
+          <input id="newPassword" value="Passw0rd!New" />
+        </div>
+      </div>
+      <div class="row">
+        <button id="requestPasswordOtp">Request reset OTP</button>
+        <button id="verifyPasswordOtp">Verify reset OTP</button>
+        <button id="resetPassword">Reset password</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>Playgrounds + Wallet</h3>
+      <div class="row">
+        <button id="listPlaygrounds">List Playgrounds</button>
+        <button id="customerWallet">Customer Wallet</button>
+      </div>
+      <div class="row">
+        <div style="flex:1;min-width:220px;">
+          <label for="playgroundId">Playground ID</label>
+          <input id="playgroundId" placeholder="auto-filled from list" />
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <label for="packageId">Coin Package ID</label>
+          <input id="packageId" placeholder="set manually from DB/response" />
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <label for="idempotencyKey">Idempotency-Key (optional)</label>
+          <input id="idempotencyKey" placeholder="auto-generated when empty" />
+        </div>
+      </div>
+      <button id="purchasePackage">Purchase Package</button>
+    </section>
+
+    <section class="panel">
+      <h3>QR + Entry Validation</h3>
+      <div class="row">
+        <button id="generateQr">Generate QR (customer)</button>
+        <button id="validateEntry">Validate Entry (operator)</button>
+      </div>
+      <label for="qrPayload">QR payload</label>
+      <input id="qrPayload" placeholder="auto-filled after generate" />
+    </section>
+
+    <section class="panel">
+      <h3>Response</h3>
+      <pre id="output">Ready.</pre>
+    </section>
+
+    <script src="./app.js?v=20260417-1"></script>
+  </body>
+</html>
