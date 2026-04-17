@@ -56,7 +56,30 @@ describe("App (e2e)", () => {
 
   it("GET /api/health returns ok", async () => {
     const res = await request(app.getHttpServer()).get("/api/health").expect(200);
-    expect(res.body).toEqual({ status: "ok" });
+    expect(res.body).toMatchObject({
+      status: "ok",
+      checks: {
+        database: "up"
+      }
+    });
+  });
+
+  it("GET /api/health/live and /api/health/ready are healthy", async () => {
+    const live = await request(app.getHttpServer()).get("/api/health/live").expect(200);
+    expect(live.body).toMatchObject({
+      status: "ok",
+      service: "lakipass-backend"
+    });
+
+    const ready = await request(app.getHttpServer())
+      .get("/api/health/ready")
+      .expect(200);
+    expect(ready.body).toMatchObject({
+      status: "ok",
+      checks: {
+        database: "up"
+      }
+    });
   });
 
   it("GET /api/playgrounds lists approved playgrounds for customer", async () => {
