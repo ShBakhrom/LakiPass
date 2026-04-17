@@ -491,6 +491,11 @@ export class AuthService {
   }
 
   private generateOtpCode(): string {
+    const fixedOtpCode = this.configService.get<string>("OTP_FIXED_CODE")?.trim();
+    const isNonProduction = (process.env.NODE_ENV ?? "development") !== "production";
+    if (isNonProduction && fixedOtpCode && /^\d{6}$/.test(fixedOtpCode)) {
+      return fixedOtpCode;
+    }
     return String(Math.floor(100000 + Math.random() * 900000));
   }
 

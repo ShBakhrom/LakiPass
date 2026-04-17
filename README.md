@@ -33,6 +33,8 @@ npm run start:dev
 
 Health endpoint:
 - `GET /api/health`
+- `GET /api/health/live` (liveness)
+- `GET /api/health/ready` (readiness / DB)
 
 ## 5) Starter API Endpoints
 - `POST /api/auth/signup/otp/request`
@@ -89,6 +91,7 @@ curl -X POST http://localhost:4000/api/auth/login \
 ## Notes
 - OTP is used only for signup and forgot password.
 - Dev OTP policy: 2 minute expiry, max 5 attempts, resend cooldown 30 seconds.
+- For temporary UI testing in non-production, set `OTP_FIXED_CODE=111111`.
 - QR payload is one-time and short-lived.
 - Each successful scan consumes that QR; customer must generate a new QR for next child.
 - Coin deduction is done atomically with validation transaction.
@@ -112,3 +115,45 @@ python3 -m http.server 5173
 ```
 
 Then open [http://localhost:5173](http://localhost:5173) while API is running.
+
+## 8) Staging environment
+
+Use a dedicated staging database and run migrations with deploy mode.
+
+1. Prepare staging env vars from `.env.staging.example`
+2. Set real values for `DATABASE_URL`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET`
+3. Deploy with:
+
+```bash
+npm ci
+npm run staging:prepare
+npm run staging:start
+```
+
+`staging:prepare` runs:
+- `npm run build`
+- `npm run prisma:migrate:deploy`
+
+Detailed runbook: `docs/staging-setup.md`
+
+One-command release checklist:
+
+```bash
+npm run release:staging
+```
+
+## 9) Observability + safeguards
+
+- Each request emits a structured JSON log line (`event=http_request`) with:
+  - `requestId`, `method`, `path`, `statusCode`, `durationMs`, `ip`, `userAgent`
+- Auth endpoints are rate-limited by IP (configurable via env vars in `.env.example`):
+  - login, OTP request/verify, password reset, token refresh
+- CORS is environment-driven:
+  - production: enforce `ALLOWED_ORIGINS`
+  - non-production: if `ALLOWED_ORIGINS` is unset, all browser origins are allowed for testing
+  - native/mobile/curl clients without `Origin` are controlled by `CORS_ALLOW_NO_ORIGIN`
+- Staging smoke checks:
+
+```bash
+npm run smoke:staging
+```

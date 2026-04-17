@@ -2,13 +2,14 @@ import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
+import { createCorsOptions } from "./common/http/cors-options";
 import { registerHttpInfrastructure } from "./common/http/register-http-infrastructure";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
 
   registerHttpInfrastructure(app);
-  app.enableCors();
+  app.enableCors(createCorsOptions());
   app.setGlobalPrefix("api");
   app.useGlobalPipes(
     new ValidationPipe({
